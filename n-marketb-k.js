@@ -385,12 +385,24 @@ export function buildNMarketBKLayout({
 
   const turntablePairs = [];
   const speakerPairs = [];
+  const moonJarItems = [];
   const nOnlyCurationItems = [];
   let cafeEquipGroup = null;
+  let oSpeakerMode = 'm90';
+  let oWhiteTheme = false;
+  let britaThemeMaterials = null;
 
   const edifierLogoTex = canvasTex(192, 48, (g) => {
     g.clearRect(0, 0, 192, 48);
-    g.fillStyle = '#b9bfc7';
+    g.fillStyle = '#9aa1ab';
+    g.font = 'bold 26px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('EDIFIER', 96, 25);
+  });
+  const edifierGoldLogoTex = canvasTex(192, 48, (g) => {
+    g.clearRect(0, 0, 192, 48);
+    g.fillStyle = '#c4ab7c';
     g.font = 'bold 26px sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -403,11 +415,19 @@ export function buildNMarketBKLayout({
     metalness: 0.25,
     depthWrite: false
   });
+  const mEdifierGoldLogo = new THREE.MeshStandardMaterial({
+    map: edifierGoldLogoTex,
+    transparent: true,
+    roughness: 0.34,
+    metalness: 0.38,
+    depthWrite: false
+  });
   const mM90Body = M('#1a1b1e', { roughness: 0.56, metalness: 0.06 });
   const mM90Baffle = M('#1d1f23', { roughness: 0.46, metalness: 0.09 });
   const mM90AluCone = M('#2d3036', { roughness: 0.28, metalness: 0.54 });
   const mM90Surround = M('#131416', { roughness: 0.68, metalness: 0.04 });
   const mM90SilkDome = M('#101113', { roughness: 0.16, metalness: 0.22 });
+  const mAluStand = M('#d4d9e0', { roughness: 0.24, metalness: 0.72 });
   const mM90StatusLed = new THREE.MeshStandardMaterial({
     color: '#6ecbff',
     emissive: '#38b2ff',
@@ -469,39 +489,41 @@ export function buildNMarketBKLayout({
       B(spk, 12.6, 20.5, 0.42, mM90Baffle, 0, 1.05, dSpk * 0.5 - 0.12, 0.68);
 
       const bfZ = dSpk * 0.5 + 0.1;
-      // 1) 상단 1인치 실크 돔 트위터 + 오목 원형 웨이브가이드 혼 (y = 0.7 + 15.6 = 16.3cm)
+      // 1) 상단 1인치 실크 돔 트위터 + 원형 웨이브가이드 혼 (y = 0.7 + 15.6 = 16.3cm)
       const tw = new THREE.Group();
       tw.position.set(0, cm(16.3), cm(bfZ));
       tw.rotation.x = Math.PI / 2;
       spk.add(tw);
-      CY(tw, 2.35, 1.45, 0.36, mM90Baffle, 0, -0.1, 0, 28);
-      CY(tw, 1.52, 1.52, 0.22, mM90Surround, 0, 0.04, 0, 24);
+      CY(tw, 2.35, 2.55, 0.14, mM90Baffle, 0, 0, 0, 28);
+      CY(tw, 1.56, 1.56, 0.16, mM90Surround, 0, 0.04, 0, 24);
       const twDome = new THREE.Mesh(
-        new THREE.SphereGeometry(cm(1.24), 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.SphereGeometry(cm(1.24), 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
         mM90SilkDome
       );
-      twDome.position.y = cm(0.05);
+      twDome.scale.y = 0.72;
+      twDome.position.y = cm(0.12);
       tw.add(twDome);
 
-      // 2) 하단 4인치 롱스로우 알루미늄 다이어프램 우퍼 + 부틸 고무 롤 서라운드 + 블랙 더스트캡 (y = 0.7 + 8.1 = 8.8cm)
+      // 2) 하단 4인치 롱스로우 알루미늄 다이어프램 우퍼 + 부틸 고무 롤 서라운드 + 올블랙 더스트캡 (y = 0.7 + 8.1 = 8.8cm)
       const wf = new THREE.Group();
       wf.position.set(0, cm(8.8), cm(bfZ));
       wf.rotation.x = Math.PI / 2;
       spk.add(wf);
-      CY(wf, 5.25, 5.05, 0.28, mM90Baffle, 0, -0.05, 0, 32);
-      const surround = new THREE.Mesh(new THREE.TorusGeometry(cm(4.32), cm(0.52), 14, 32), mM90Surround);
+      CY(wf, 5.15, 5.32, 0.12, mM90Baffle, 0, 0, 0, 32);
+      // 배플 관통 방지용 딥블랙 우퍼 배스킷 디스크 + 오목 건메탈 알루미늄 콘(안쪽 rb=1.55 → 바깥쪽 rt=4.08)
+      CY(wf, 4.78, 4.78, 0.10, M('#0d0e10', { roughness: 0.72 }), 0, 0.05, 0, 32);
+      CY(wf, 4.08, 1.55, 0.26, mM90AluCone, 0, 0.08, 0, 32);
+      const surround = new THREE.Mesh(new THREE.TorusGeometry(cm(4.32), cm(0.48), 14, 32), mM90Surround);
       surround.rotation.x = Math.PI / 2;
-      surround.position.y = cm(0.12);
+      surround.position.y = cm(0.26);
       wf.add(surround);
-      // 오목하게 들어간 메탈릭 건메탈 알루미늄 콘
-      CY(wf, 1.68, 4.05, 0.85, mM90AluCone, 0, -0.28, 0, 32);
-      // 볼록한 올블랙 센터 더스트캡
+      // 중앙 볼록 올블랙 더스트캡
       const dustCap = new THREE.Mesh(
-        new THREE.SphereGeometry(cm(1.72), 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.46),
-        M('#16181b', { roughness: 0.28, metalness: 0.18 })
+        new THREE.SphereGeometry(cm(1.66), 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        M('#16181b', { roughness: 0.26, metalness: 0.2 })
       );
-      dustCap.scale.y = 0.65;
-      dustCap.position.y = cm(-0.18);
+      dustCap.scale.y = 0.58;
+      dustCap.position.y = cm(0.08);
       wf.add(dustCap);
 
       // 3) 전면 하단 중앙 EDIFIER 실버 로고 & 우측 액티브 상태 표시 LED 도트
@@ -531,7 +553,105 @@ export function buildNMarketBKLayout({
         CY(knob, 0.85, 0.85, 0.65, M('#282a2e', { metalness: 0.4, roughness: 0.35 }), 0, 0, 0, 18);
       }
     }
-    speakerPairs.push({ mr3: mr3Pair, m90: m90Pair });
+    // [O안 비교 모드] Edifier M60 초소형 액티브 스피커 페어 + 전용 15° 실버 알루미늄 웨지 스탠드
+    //   제조사 공식 스펙: 좌·우 각 10.0(W)×16.8(H)×14.7(D)cm (66W · 3인치 알루미늄 우퍼 + 1인치 실크돔 · 상단 정전식 터치)
+    const m60Pair = new THREE.Group();
+    m60Pair.name = 'O Edifier M60 Compact Speaker Pair + 15deg Aluminum Stands (66W · 10x16.8x14.7cm)';
+    m60Pair.visible = false;
+    parent.add(m60Pair);
+    const wedgeShape = new THREE.Shape();
+    // 측면에서 본 전용 알루미늄 웨지 스탠드 (뒤쪽 x=-6.6 높이 0.38cm → 앞쪽 x=+6.6 높이 3.15cm, 약 12° 상향 경사)
+    wedgeShape.moveTo(cm(-6.6), 0);
+    wedgeShape.lineTo(cm(6.6), 0);
+    wedgeShape.lineTo(cm(6.6), cm(3.15));
+    wedgeShape.lineTo(cm(-6.6), cm(0.38));
+    wedgeShape.closePath();
+    const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {
+      depth: cm(9.4),
+      bevelEnabled: true,
+      bevelThickness: cm(0.12),
+      bevelSize: cm(0.12),
+      bevelSegments: 2
+    });
+    const m60LeftX = -Math.min(28.5, widthCm * 0.5 - 7.5);
+    const m60RightX = Math.min(25.8, widthCm * 0.5 - 11.2);
+    const zM60Front = cz + 10.6;
+    for (const [sx, isActive] of [[m60LeftX, false], [m60RightX, true]]) {
+      const zCenter = zM60Front - 7.35;
+      const unitGrp = new THREE.Group();
+      unitGrp.name = isActive ? 'O Edifier M60 Right Active Speaker' : 'O Edifier M60 Left Passive Speaker';
+      unitGrp.position.set(cm(sx), cm(yTop), cm(zCenter));
+      m60Pair.add(unitGrp);
+
+      // 1) 전용 브러시드 실버 알루미늄 경사 웨지 스탠드 (폭 9.6 × 깊이 13.4 × 앞높이 3.15cm)
+      const standMesh = new THREE.Mesh(wedgeGeo, mAluStand);
+      standMesh.rotation.y = -Math.PI / 2; // shape +X -> local +Z(전면), extrude -> local +X
+      standMesh.position.set(cm(4.7), 0, 0);
+      standMesh.castShadow = true;
+      standMesh.receiveShadow = true;
+      unitGrp.add(standMesh);
+
+      // 2) 스탠드 경사면(-0.207 rad) 위에 안착된 M60 인클로저 (10.0×16.8×14.7cm)
+      const tiltGrp = new THREE.Group();
+      tiltGrp.position.set(0, cm(1.78), cm(-0.15));
+      tiltGrp.rotation.x = -0.207;
+      unitGrp.add(tiltGrp);
+
+      B(tiltGrp, 9.6, 0.22, 13.2, M('#232528', { roughness: 0.8 }), 0, 0, 0, 0.08); // 상면 방진 실리콘 패드
+      B(tiltGrp, 10.0, 16.8, 14.7, mM90Body, 0, 0.22, 0, 0.68);
+      B(tiltGrp, 9.4, 16.2, 0.36, mM90Baffle, 0, 0.52, 14.7 * 0.5 - 0.1, 0.58);
+
+      const bf60 = 14.7 * 0.5 + 0.09;
+      // 상단 1인치 실크돔 트위터 & 원형 웨이브가이드 (y = 0.22 + 12.5 = 12.72cm)
+      const tw60 = new THREE.Group();
+      tw60.position.set(0, cm(12.72), cm(bf60));
+      tw60.rotation.x = Math.PI / 2;
+      tiltGrp.add(tw60);
+      CY(tw60, 1.98, 2.15, 0.12, mM90Baffle, 0, 0, 0, 26);
+      CY(tw60, 1.34, 1.34, 0.15, mM90Surround, 0, 0.04, 0, 22);
+      const dome60 = new THREE.Mesh(
+        new THREE.SphereGeometry(cm(1.06), 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        mM90SilkDome
+      );
+      dome60.scale.y = 0.72;
+      dome60.position.y = cm(0.11);
+      tw60.add(dome60);
+
+      // 하단 3인치 알루미늄 다이어프램 우퍼 & 올블랙 더스트캡 (y = 0.22 + 6.4 = 6.62cm)
+      const wf60 = new THREE.Group();
+      wf60.position.set(0, cm(6.62), cm(bf60));
+      wf60.rotation.x = Math.PI / 2;
+      tiltGrp.add(wf60);
+      CY(wf60, 3.92, 4.08, 0.10, mM90Baffle, 0, 0, 0, 28);
+      CY(wf60, 3.68, 3.68, 0.08, M('#0d0e10', { roughness: 0.72 }), 0, 0.04, 0, 28);
+      CY(wf60, 3.16, 1.24, 0.22, mM90AluCone, 0, 0.07, 0, 28);
+      const sur60 = new THREE.Mesh(new THREE.TorusGeometry(cm(3.32), cm(0.38), 12, 28), mM90Surround);
+      sur60.rotation.x = Math.PI / 2;
+      sur60.position.y = cm(0.22);
+      wf60.add(sur60);
+      const cap60 = new THREE.Mesh(
+        new THREE.SphereGeometry(cm(1.32), 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        M('#16181b', { roughness: 0.26, metalness: 0.2 })
+      );
+      cap60.scale.y = 0.58;
+      cap60.position.y = cm(0.07);
+      wf60.add(cap60);
+
+      // 하단 샴페인 골드 EDIFIER 로고 & 우측 액티브 상단 정전식 터치 아이콘 도트
+      const logo60 = new THREE.Mesh(new THREE.PlaneGeometry(cm(2.6), cm(0.66)), mEdifierGoldLogo);
+      logo60.position.set(0, cm(1.55), cm(bf60 + 0.03));
+      tiltGrp.add(logo60);
+      if (isActive) {
+        const led60 = new THREE.Mesh(new THREE.SphereGeometry(cm(0.12), 10, 10), mM90StatusLed);
+        led60.position.set(cm(2.7), cm(1.52), cm(bf60 + 0.03));
+        tiltGrp.add(led60);
+        for (const tx of [-1.4, 0, 1.4]) {
+          CY(tiltGrp, 0.22, 0.22, 0.04, M('#a8b2be', { roughness: 0.3 }), tx, 17.03, 1.2, 12);
+        }
+      }
+    }
+
+    speakerPairs.push({ mr3: mr3Pair, m90: m90Pair, m60: m60Pair });
 
     // 중앙 턴테이블: N안은 TEAC TN-180BT, O안은 소니 PS-LX5BT(올블랙 플래터 + 옐로우 스타일러스 + 그린 스타트 버튼) 전환
     const ttTeac = new THREE.Group();
@@ -1291,11 +1411,11 @@ export function buildNMarketBKLayout({
       // 전면 중앙 수직 가이드 홈
       B(brita, 0.26, 20.2, 0.18, mBritaDark, 0, 4.6, 18.48);
 
-      // 전면 우상단 #BRITA 실버 화이트 로고 배지
-      const britaLogoTex = canvasTex(160, 44, (g) => {
-        g.fillStyle = '#1f2124';
+      // 전면 우상단 #BRITA 실버/차콜 로고 배지 (블랙·화이트 테마 듀얼 텍스처)
+      const makeBritaLogoTex = (bgHex, fgHex) => canvasTex(160, 44, (g) => {
+        g.fillStyle = bgHex;
         g.fillRect(0, 0, 160, 44);
-        g.fillStyle = '#dcdfe4';
+        g.fillStyle = fgHex;
         for (let ry = 0; ry < 3; ry++) {
           for (let rx = 0; rx < 4; rx++) {
             g.beginPath();
@@ -1306,18 +1426,18 @@ export function buildNMarketBKLayout({
         g.font = '700 22px Georgia, serif';
         g.fillText('BRITA', 48, 30);
       });
-      const logoPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(cm(5.4), cm(1.48)),
-        new THREE.MeshStandardMaterial({ map: britaLogoTex, roughness: 0.42 })
-      );
+      const britaLogoBlackTex = makeBritaLogoTex('#1f2124', '#dcdfe4');
+      const britaLogoWhiteTex = makeBritaLogoTex('#f5f5f3', '#6b727c');
+      const mBritaLogo = new THREE.MeshStandardMaterial({ map: britaLogoBlackTex, roughness: 0.42 });
+      const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(cm(5.4), cm(1.48)), mBritaLogo);
       logoPlane.position.set(cm(6.1), cm(24.3), cm(18.56));
       brita.add(logoPlane);
 
-      // 좌·우 측면 하단 방열 타공 그릴 디테일
-      const sideVentTex = canvasTex(128, 128, (g) => {
-        g.fillStyle = '#1f2124';
+      // 좌·우 측면 하단 방열 타공 그릴 디테일 (블랙·화이트 듀얼 텍스처)
+      const makeSideVentTex = (bgHex, holeHex) => canvasTex(128, 128, (g) => {
+        g.fillStyle = bgHex;
         g.fillRect(0, 0, 128, 128);
-        g.fillStyle = '#0d0e10';
+        g.fillStyle = holeHex;
         for (let vx = 14; vx <= 114; vx += 10) {
           const pad = Math.abs(vx - 64) > 35 ? 24 : 12;
           for (let vy = pad; vy <= 128 - pad; vy += 9) {
@@ -1327,7 +1447,9 @@ export function buildNMarketBKLayout({
           }
         }
       });
-      const mSideVent = new THREE.MeshStandardMaterial({ map: sideVentTex, roughness: 0.46 });
+      const sideVentBlackTex = makeSideVentTex('#1f2124', '#0d0e10');
+      const sideVentWhiteTex = makeSideVentTex('#f5f5f3', '#8c939d');
+      const mSideVent = new THREE.MeshStandardMaterial({ map: sideVentBlackTex, roughness: 0.46 });
       for (const sx of [-13.04, 13.04]) {
         const vp = new THREE.Mesh(new THREE.PlaneGeometry(cm(10.8), cm(11.6)), mSideVent);
         vp.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -1348,14 +1470,14 @@ export function buildNMarketBKLayout({
       rrBox(brita, 25.6, 1.4, 13.2, 3.0, mBritaBlack, 0, 30.6, -11.9, 0.14);
       rrBox(brita, 25.8, 2.5, 1.4, 0.6, mBritaBlack, 0, 28.6, -19.0, 0.1);
 
-      // 4) 상단 다크글래스 LED 터치 컨트롤 바 (온도·출수량 아이콘 표시)
-      const touchTex = canvasTex(256, 64, (g) => {
-        g.fillStyle = '#141618';
+      // 4) 상단 글래스 LED 터치 컨트롤 바 (블랙 다크글래스 ↔ 화이트 프로스트 글래스)
+      const makeBritaTouchTex = (bgHex, strokeCol, textCol) => canvasTex(256, 64, (g) => {
+        g.fillStyle = bgHex;
         g.fillRect(0, 0, 256, 64);
-        g.strokeStyle = 'rgba(255,255,255,0.12)';
+        g.strokeStyle = strokeCol;
         g.lineWidth = 2;
         g.strokeRect(4, 4, 248, 56);
-        g.fillStyle = 'rgba(218,236,255,0.82)';
+        g.fillStyle = textCol;
         g.font = '600 15px sans-serif';
         g.fillText('❄', 22, 26);
         g.fillText('45°', 54, 46);
@@ -1369,20 +1491,34 @@ export function buildNMarketBKLayout({
           g.stroke();
         }
       });
-      const touchBar = new THREE.Mesh(
-        new THREE.PlaneGeometry(cm(19.2), cm(4.2)),
-        new THREE.MeshStandardMaterial({
-          map: touchTex,
-          roughness: 0.16,
-          metalness: 0.2,
-          emissive: '#9acbff',
-          emissiveMap: touchTex,
-          emissiveIntensity: 0.22
-        })
-      );
+      const touchBlackTex = makeBritaTouchTex('#141618', 'rgba(255,255,255,0.12)', 'rgba(218,236,255,0.82)');
+      const touchWhiteTex = makeBritaTouchTex('#eaedf1', 'rgba(90,100,115,0.18)', 'rgba(85,96,112,0.82)');
+      const mBritaTouch = new THREE.MeshStandardMaterial({
+        map: touchBlackTex,
+        roughness: 0.16,
+        metalness: 0.2,
+        emissive: '#9acbff',
+        emissiveMap: touchBlackTex,
+        emissiveIntensity: 0.22
+      });
+      const touchBar = new THREE.Mesh(new THREE.PlaneGeometry(cm(19.2), cm(4.2)), mBritaTouch);
       touchBar.rotation.x = -Math.PI / 2;
       touchBar.position.set(0, cm(32.03), cm(13.2));
       brita.add(touchBar);
+
+      britaThemeMaterials = {
+        body: mBritaBlack,
+        dark: mBritaDark,
+        logoMat: mBritaLogo,
+        logoBlack: britaLogoBlackTex,
+        logoWhite: britaLogoWhiteTex,
+        ventMat: mSideVent,
+        ventBlack: sideVentBlackTex,
+        ventWhite: sideVentWhiteTex,
+        touchMat: mBritaTouch,
+        touchBlack: touchBlackTex,
+        touchWhite: touchWhiteTex
+      };
 
       // 5) 전면 상단 시그니처 실버 출수구(Spout) + 상부 블랙 인레이 & 블루 UV 살균 표시 LED
       rrBox(brita, 4.4, 6.6, 5.8, 1.3, mBritaSilver, 0, 25.3, 20.6, 0.14); // 실버 알루미늄 하우징 (z=+17.7..+23.5)
@@ -1593,6 +1729,7 @@ export function buildNMarketBKLayout({
     const oFilmonAcc = addMoonJarWithFreesia(cabFilmon, 30.5, 101.9, 19.5);
     oFilmonAcc.visible = false;
     oTopAccGroups.push(oFilmonAcc);
+    moonJarItems.push({ mesh: oFilmonAcc, m90Pos: [30.5, 101.9, 19.5], m60Pos: [33.6, 80.0, 19.5] });
   }
 
   // [후보 2 · 스틸+오크 세트 ('chakoc3')]: 마켓비 CHAKOC 선반 850 넓은 3단 · 내추럴
@@ -1648,8 +1785,9 @@ export function buildNMarketBKLayout({
     addFaceOutLp(nLp3Decor, -21.5, 8.5, 22.0, pinkLpTex2, [-38.0, -5.0]);
     addVinylRow(nLp3Decor, -1.5, 39.2, 8.5, 21.0, 88);
 
-    // O안 3단 LP 데코: 우측 M90 스피커 상단 달항아리+프리지아 · NOW PLAYING 스탠드 + 중단/하단 여백 & 그래픽 바이닐 커버 2종
-    addMoonJarWithFreesia(oLp3Decor, 30.5, 106.4, 21.0);
+    // O안 3단 LP 데코: 우측 M90 스피커 상단(M60 비교 시 우측 뒤 상판) 달항아리+프리지아 · NOW PLAYING 스탠드
+    const oChakoc3Acc = addMoonJarWithFreesia(oLp3Decor, 30.5, 106.4, 21.0);
+    moonJarItems.push({ mesh: oChakoc3Acc, m90Pos: [30.5, 106.4, 21.0], m60Pos: [35.4, 84.5, 21.5] });
     const npStand = new THREE.Group();
     npStand.position.set(cm(-30.5), cm(84.5), cm(35.8));
     oLp3Decor.add(npStand);
@@ -1751,6 +1889,7 @@ export function buildNMarketBKLayout({
     const oSimplieAcc = addMoonJarWithFreesia(cabSimplie, 29.9, 85.9, 20.5);
     oSimplieAcc.visible = false;
     oTopAccGroups.push(oSimplieAcc);
+    moonJarItems.push({ mesh: oSimplieAcc, m90Pos: [29.9, 85.9, 20.5], m60Pos: [32.1, 64.0, 19.5] });
   }
 
   // ==========================================================================
@@ -1985,6 +2124,53 @@ export function buildNMarketBKLayout({
   }
   setNCabinetMode('filmon');
 
+  function syncMoonJarPositions() {
+    const useM60 = oSpeakerMode === 'm60';
+    for (const item of moonJarItems) {
+      const [mx, my, mz] = useM60 ? item.m60Pos : item.m90Pos;
+      item.mesh.position.set(cm(mx), cm(my), cm(mz));
+    }
+  }
+
+  function setOSpeakerMode(mode) {
+    oSpeakerMode = mode === 'm60' ? 'm60' : 'm90';
+    syncMoonJarPositions();
+    return oSpeakerMode;
+  }
+
+  function setOWhiteTheme(on) {
+    oWhiteTheme = !!on;
+    // 1) 스피커(Edifier M90 · M60 공통) 인클로저·배플 색상 전환 (드라이버 콘은 실물처럼 블랙 유지)
+    mM90Body.color.set(oWhiteTheme ? '#f4f3ef' : '#1a1b1e');
+    mM90Body.roughness = oWhiteTheme ? 0.36 : 0.56;
+    mM90Body.metalness = oWhiteTheme ? 0.03 : 0.06;
+    mM90Baffle.color.set(oWhiteTheme ? '#f7f6f2' : '#1d1f23');
+    mM90Baffle.roughness = oWhiteTheme ? 0.32 : 0.46;
+    mM90Baffle.metalness = oWhiteTheme ? 0.03 : 0.09;
+
+    // 2) 브리타 큐브 쿨 냉온정수기 5.3L 색상 전환 (WS2.0B 블랙 ↔ WS2.0W 화이트)
+    if (britaThemeMaterials) {
+      const bm = britaThemeMaterials;
+      bm.body.color.set(oWhiteTheme ? '#f5f5f3' : '#1f2124');
+      bm.body.roughness = oWhiteTheme ? 0.34 : 0.44;
+      bm.body.metalness = oWhiteTheme ? 0.04 : 0.08;
+      bm.dark.color.set(oWhiteTheme ? '#e6eaef' : '#151719');
+      bm.dark.roughness = oWhiteTheme ? 0.28 : 0.34;
+      bm.logoMat.map = oWhiteTheme ? bm.logoWhite : bm.logoBlack;
+      bm.logoMat.needsUpdate = true;
+      bm.ventMat.map = oWhiteTheme ? bm.ventWhite : bm.ventBlack;
+      bm.ventMat.needsUpdate = true;
+      bm.touchMat.map = oWhiteTheme ? bm.touchWhite : bm.touchBlack;
+      bm.touchMat.emissiveMap = oWhiteTheme ? bm.touchWhite : bm.touchBlack;
+      bm.touchMat.emissiveIntensity = oWhiteTheme ? 0.06 : 0.22;
+      bm.touchMat.needsUpdate = true;
+    }
+    if (oBritaCubeCool) {
+      oBritaCubeCool.userData.model = oWhiteTheme ? 'WS2.0W' : 'WS2.0B';
+    }
+    return oWhiteTheme;
+  }
+
   // N안(서쪽 LP장 + 동쪽 5단) vs O안(맞교환 3종 + 서쪽선반 냉장고옆 당김 oPull + 동쪽 인터폰벽 3단·5단 일체형 세트 'eastset') 전환
   function applyNOLayout(variant, oMode = 'chakoc3', oPull = true) {
     const isO = variant === 'O';
@@ -2005,8 +2191,10 @@ export function buildNMarketBKLayout({
     }
     for (const sp of speakerPairs) {
       sp.mr3.visible = !isO;
-      sp.m90.visible = isO;
+      sp.m90.visible = isO && oSpeakerMode === 'm90';
+      sp.m60.visible = isO && oSpeakerMode === 'm60';
     }
+    if (isO) syncMoonJarPositions();
     if (isO) {
       if (oMode === 'eastset') {
         // O안 옵션 ④ ('eastset'): 동쪽 벽에 3단(인터폰쪽 z=668, H84.5cm < 조작판 104·월패드 133.5cm) + 5단(책상쪽 z=754, 스틱청소기 앞 5.4cm 여유) 나란히 세트 배치!
@@ -2082,7 +2270,11 @@ export function buildNMarketBKLayout({
     oTetiWallLamp,
     mSheerChiffon,
     setNCabinetMode,
+    setOSpeakerMode,
+    setOWhiteTheme,
     applyNOLayout,
-    get cabMode() { return cabMode; }
+    get cabMode() { return cabMode; },
+    get oSpeakerMode() { return oSpeakerMode; },
+    get oWhiteTheme() { return oWhiteTheme; }
   };
 }

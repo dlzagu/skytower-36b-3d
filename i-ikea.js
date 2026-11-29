@@ -1044,6 +1044,7 @@ export function buildIIkeaLayout({
   oLoungeSideSet.visible = false;
   let oHeartMatMesh = null;
   let oLoungeBirchStool = null;
+  let oM90Remote = null;
   {
     // 10-1) 공식 비율(가로 60cm × 세로 55cm) 통통한 하트 윤곽 생성 (top lobes = +Y, bottom tip = -Y)
     const rawPts = [];
@@ -1230,6 +1231,7 @@ export function buildIIkeaLayout({
     m90Remote.position.set(cm(2.4), cm(45.26), cm(1.8));
     m90Remote.rotation.y = 0.38;
     oLoungeBirchStool.add(m90Remote);
+    oM90Remote = m90Remote;
     B(m90Remote, 3.8, 1.05, 13.8, M('#2c2e33', { roughness: 0.46, metalness: 0.14 }), 0, 0, 0, 0.45);
     // 상단 좌측 음소거 · 우측 레드 포인트 전원 버튼
     CY(m90Remote, 0.38, 0.38, 0.18, M('#181a1d', { roughness: 0.4 }), -0.95, 1.05, -5.3, 14);
@@ -1378,6 +1380,7 @@ export function buildIIkeaLayout({
     oLoungeSideSet,
     oHeartMatMesh,
     oLoungeBirchStool,
+    oM90Remote,
     moanaHallArt,
     bathWaveMat,
     kShelfGroup,

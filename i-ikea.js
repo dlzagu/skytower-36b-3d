@@ -1223,6 +1223,26 @@ export function buildIIkeaLayout({
       'O KYRRE Birch Side-Table Stool Between POANGs 804.200.40'
     );
     oLoungeBirchStool.position.y = cm(1.32);
+
+    // 10-4) 스툴 상면(y=45.25cm) 위 Edifier M90 전용 2.4GHz 무선 리모컨 (포엥 암체어 착석 원터치 제어용)
+    const m90Remote = new THREE.Group();
+    m90Remote.name = 'O Edifier M90 2.4GHz Wireless Remote Control on Birch Stool';
+    m90Remote.position.set(cm(2.4), cm(45.26), cm(1.8));
+    m90Remote.rotation.y = 0.38;
+    oLoungeBirchStool.add(m90Remote);
+    B(m90Remote, 3.8, 1.05, 13.8, M('#2c2e33', { roughness: 0.46, metalness: 0.14 }), 0, 0, 0, 0.45);
+    // 상단 좌측 음소거 · 우측 레드 포인트 전원 버튼
+    CY(m90Remote, 0.38, 0.38, 0.18, M('#181a1d', { roughness: 0.4 }), -0.95, 1.05, -5.3, 14);
+    CY(m90Remote, 0.38, 0.38, 0.18, M('#b83234', { roughness: 0.35 }), 0.95, 1.05, -5.3, 14);
+    // 중앙 원형 4방향 볼륨/트랙 링 & 재생/일시정지 버튼
+    CY(m90Remote, 1.38, 1.38, 0.16, M('#1b1d20', { roughness: 0.38 }), 0, 1.05, -3.1, 24);
+    CY(m90Remote, 0.66, 0.66, 0.20, M('#26292e', { roughness: 0.34 }), 0, 1.06, -3.1, 18);
+    // 입력 직통 전환 버튼(USB / BT / AUX / HDMI / EQ / OPT) & 사운드 프리셋 버튼 3열
+    for (const rz of [-0.9, 0.25, 1.4]) {
+      for (const rx of [-1.0, 0, 1.0]) {
+        CY(m90Remote, 0.34, 0.34, 0.16, M('#191b1e', { roughness: 0.4 }), rx, 1.05, rz, 12);
+      }
+    }
   }
 
   function setKShelfIvar(on) {

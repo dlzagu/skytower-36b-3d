@@ -384,19 +384,50 @@ export function buildNMarketBKLayout({
   }
 
   const turntablePairs = [];
+  const speakerPairs = [];
   const nOnlyCurationItems = [];
   let cafeEquipGroup = null;
 
-  // 상판 위 턴테이블(N안: TEAC TN-180BT / O안: 소니 PS-LX5BT) + Edifier MR3 블랙 스피커 1조 스테이지
+  const edifierLogoTex = canvasTex(192, 48, (g) => {
+    g.clearRect(0, 0, 192, 48);
+    g.fillStyle = '#b9bfc7';
+    g.font = 'bold 26px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('EDIFIER', 96, 25);
+  });
+  const mEdifierLogo = new THREE.MeshStandardMaterial({
+    map: edifierLogoTex,
+    transparent: true,
+    roughness: 0.36,
+    metalness: 0.25,
+    depthWrite: false
+  });
+  const mM90Body = M('#1a1b1e', { roughness: 0.56, metalness: 0.06 });
+  const mM90Baffle = M('#1d1f23', { roughness: 0.46, metalness: 0.09 });
+  const mM90AluCone = M('#2d3036', { roughness: 0.28, metalness: 0.54 });
+  const mM90Surround = M('#131416', { roughness: 0.68, metalness: 0.04 });
+  const mM90SilkDome = M('#101113', { roughness: 0.16, metalness: 0.22 });
+  const mM90StatusLed = new THREE.MeshStandardMaterial({
+    color: '#6ecbff',
+    emissive: '#38b2ff',
+    emissiveIntensity: 0.85,
+    roughness: 0.2
+  });
+
+  // 상판 위 턴테이블(N안: TEAC TN-180BT + Edifier MR3 / O안: 소니 PS-LX5BT + Edifier M90 블랙) 스테이지
   function addTurntableAudioTop(parent, yTop, depthCm, widthCm, opts = {}) {
     const cz = depthCm * 0.52;
     const spkX = Math.min(30.5, widthCm * 0.5 - 8.2);
 
-    // Edifier MR3 블랙 스피커 페어 (좌·우)
+    // [N안 전용 보존] Edifier MR3 블랙 스피커 페어 (좌·우 12.55×22×18.5cm)
+    const mr3Pair = new THREE.Group();
+    mr3Pair.name = 'N Edifier MR3 Black Speaker Pair';
+    parent.add(mr3Pair);
     for (const sx of [-spkX, spkX]) {
       const spk = new THREE.Group();
       spk.position.set(cm(sx), cm(yTop), cm(cz + 1.0));
-      parent.add(spk);
+      mr3Pair.add(spk);
       B(spk, 12.6, 0.7, 17.5, M('#3a3935', { roughness: 0.75 }), 0, 0, 0, 0.2);
       B(spk, 12.55, 21.5, 17.8, mSpeakerBlack, 0, 0.7, 0, 0.55);
       const woofer = new THREE.Group();
@@ -413,6 +444,94 @@ export function buildNMarketBKLayout({
       CY(tweeter, 1.8, 1.8, 0.3, M('#2b2d30', { roughness: 0.35 }), 0, 0, 0, 20);
       CY(tweeter, 0.9, 0.9, 0.45, mBlack, 0, 0, 0, 16);
     }
+
+    // [O안 전용 신규] Edifier M90 매트 블랙 액티브 북쉘프 스피커 페어
+    //   제조사 공식 스펙: 우측 액티브 13.3(W)×21.2(H)×22.5(D)cm / 좌측 패시브 13.3(W)×21.2(H)×21.0(D)cm
+    //   4인치 건메탈 알루미늄 다이어프램 우퍼(올블랙 더스트캡) + 오목 웨이브가이드 1인치 실크돔 트위터 + 전면 배플 앞선 정렬(벽과 약 10cm 이격)
+    const m90Pair = new THREE.Group();
+    m90Pair.name = 'O Edifier M90 Matte Black Active Speaker Pair (100W · HDMI eARC · BT 6.0)';
+    m90Pair.visible = false;
+    parent.add(m90Pair);
+    const m90X = Math.min(30.5, widthCm * 0.5 - 8.6);
+    const zFront = cz + 10.9; // 좌·우 전면 배플 앞선 일치 및 후면 베이스 포트 벽 이격 확보
+    for (const [sx, isActive] of [[-m90X, false], [m90X, true]]) {
+      const dSpk = isActive ? 22.5 : 21.0;
+      const zCenter = zFront - dSpk * 0.5;
+      const spk = new THREE.Group();
+      spk.name = isActive ? 'O Edifier M90 Right Active Speaker' : 'O Edifier M90 Left Passive Speaker';
+      spk.position.set(cm(sx), cm(yTop), cm(zCenter));
+      m90Pair.add(spk);
+
+      // 하부 방진 패드 (0.7cm → 본체 상단 높이 y = 0.7 + 21.2 = 21.9cm)
+      B(spk, 13.0, 0.7, dSpk - 0.8, M('#2b2c2f', { roughness: 0.82 }), 0, 0, 0, 0.22);
+      // 라운드 모서리 매트 블랙 MDF 인클로저 & 전면 일체형 배플
+      B(spk, 13.3, 21.2, dSpk, mM90Body, 0, 0.7, 0, 0.82);
+      B(spk, 12.6, 20.5, 0.42, mM90Baffle, 0, 1.05, dSpk * 0.5 - 0.12, 0.68);
+
+      const bfZ = dSpk * 0.5 + 0.1;
+      // 1) 상단 1인치 실크 돔 트위터 + 오목 원형 웨이브가이드 혼 (y = 0.7 + 15.6 = 16.3cm)
+      const tw = new THREE.Group();
+      tw.position.set(0, cm(16.3), cm(bfZ));
+      tw.rotation.x = Math.PI / 2;
+      spk.add(tw);
+      CY(tw, 2.35, 1.45, 0.36, mM90Baffle, 0, -0.1, 0, 28);
+      CY(tw, 1.52, 1.52, 0.22, mM90Surround, 0, 0.04, 0, 24);
+      const twDome = new THREE.Mesh(
+        new THREE.SphereGeometry(cm(1.24), 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        mM90SilkDome
+      );
+      twDome.position.y = cm(0.05);
+      tw.add(twDome);
+
+      // 2) 하단 4인치 롱스로우 알루미늄 다이어프램 우퍼 + 부틸 고무 롤 서라운드 + 블랙 더스트캡 (y = 0.7 + 8.1 = 8.8cm)
+      const wf = new THREE.Group();
+      wf.position.set(0, cm(8.8), cm(bfZ));
+      wf.rotation.x = Math.PI / 2;
+      spk.add(wf);
+      CY(wf, 5.25, 5.05, 0.28, mM90Baffle, 0, -0.05, 0, 32);
+      const surround = new THREE.Mesh(new THREE.TorusGeometry(cm(4.32), cm(0.52), 14, 32), mM90Surround);
+      surround.rotation.x = Math.PI / 2;
+      surround.position.y = cm(0.12);
+      wf.add(surround);
+      // 오목하게 들어간 메탈릭 건메탈 알루미늄 콘
+      CY(wf, 1.68, 4.05, 0.85, mM90AluCone, 0, -0.28, 0, 32);
+      // 볼록한 올블랙 센터 더스트캡
+      const dustCap = new THREE.Mesh(
+        new THREE.SphereGeometry(cm(1.72), 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.46),
+        M('#16181b', { roughness: 0.28, metalness: 0.18 })
+      );
+      dustCap.scale.y = 0.65;
+      dustCap.position.y = cm(-0.18);
+      wf.add(dustCap);
+
+      // 3) 전면 하단 중앙 EDIFIER 실버 로고 & 우측 액티브 상태 표시 LED 도트
+      const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(cm(3.2), cm(0.8)), mEdifierLogo);
+      logoPlane.position.set(0, cm(2.15), cm(bfZ + 0.04));
+      spk.add(logoPlane);
+      if (isActive) {
+        const ledDot = new THREE.Mesh(new THREE.SphereGeometry(cm(0.14), 10, 10), mM90StatusLed);
+        ledDot.position.set(cm(3.6), cm(2.05), cm(bfZ + 0.03));
+        spk.add(ledDot);
+      }
+
+      // 4) 후면 베이스 리플렉스 에어덕트 포트 & 액티브 볼륨/소스 노브·단자부 디테일
+      const rearZ = -dSpk * 0.5 - 0.03;
+      const port = new THREE.Group();
+      port.position.set(0, cm(15.6), cm(rearZ));
+      port.rotation.x = -Math.PI / 2;
+      spk.add(port);
+      CY(port, 1.85, 1.85, 0.22, mM90Surround, 0, 0, 0, 22);
+      CY(port, 1.42, 1.42, 0.28, M('#090a0b', { roughness: 0.9 }), 0, 0.04, 0, 20);
+      if (isActive) {
+        B(spk, 7.6, 9.2, 0.18, M('#131417', { metalness: 0.35, roughness: 0.45 }), 0, 4.2, -dSpk * 0.5 - 0.02, 0.15);
+        const knob = new THREE.Group();
+        knob.position.set(cm(2.2), cm(11.4), cm(-dSpk * 0.5 - 0.35));
+        knob.rotation.x = -Math.PI / 2;
+        spk.add(knob);
+        CY(knob, 0.85, 0.85, 0.65, M('#282a2e', { metalness: 0.4, roughness: 0.35 }), 0, 0, 0, 18);
+      }
+    }
+    speakerPairs.push({ mr3: mr3Pair, m90: m90Pair });
 
     // 중앙 턴테이블: N안은 TEAC TN-180BT, O안은 소니 PS-LX5BT(올블랙 플래터 + 옐로우 스타일러스 + 그린 스타트 버튼) 전환
     const ttTeac = new THREE.Group();
@@ -483,12 +602,15 @@ export function buildNMarketBKLayout({
     }
     turntablePairs.push({ teac: ttTeac, sony: ttSony });
 
-    // 턴테이블 우측 앞 브라스 레코드 스태빌라이저 & 카본 브러쉬 디테일
+    // 턴테이블 우측 앞 브라스 레코드 스태빌라이저 & 카본 브러쉬 디테일 (N안 큐레이션 전용 보존)
     if (opts.withNowPlaying !== false) {
-      CY(parent, 3.4, 3.6, 2.2, mGold, 21.6, yTop, cz + 6.5, 24);
-      CY(parent, 1.8, 2.0, 1.2, mGold, 21.6, yTop + 2.2, cz + 6.5, 20);
-      B(parent, 2.4, 1.4, 11.5, mChrome, 21.6, yTop, cz - 4.5, 0.2);
-      B(parent, 2.0, 0.6, 11.0, mBlack, 21.6, yTop + 1.4, cz - 4.5, 0.1);
+      const nTtAcc = new THREE.Group();
+      parent.add(nTtAcc);
+      nOnlyCurationItems.push(nTtAcc);
+      CY(nTtAcc, 3.4, 3.6, 2.2, mGold, 21.6, yTop, cz + 6.5, 24);
+      CY(nTtAcc, 1.8, 2.0, 1.2, mGold, 21.6, yTop + 2.2, cz + 6.5, 20);
+      B(nTtAcc, 2.4, 1.4, 11.5, mChrome, 21.6, yTop, cz - 4.5, 0.2);
+      B(nTtAcc, 2.0, 0.6, 11.0, mBlack, 21.6, yTop + 1.4, cz - 4.5, 0.1);
     }
   }
 
@@ -1468,7 +1590,7 @@ export function buildNMarketBKLayout({
 
     // 상판(y = 80.0cm 허리 높이!) 오픈 오디오 스테이지
     addTurntableAudioTop(cabFilmon, 80.0, 38.0, 80.0);
-    const oFilmonAcc = addMoonJarWithFreesia(cabFilmon, 30.5, 102.2, 20.8);
+    const oFilmonAcc = addMoonJarWithFreesia(cabFilmon, 30.5, 101.9, 19.5);
     oFilmonAcc.visible = false;
     oTopAccGroups.push(oFilmonAcc);
   }
@@ -1526,8 +1648,8 @@ export function buildNMarketBKLayout({
     addFaceOutLp(nLp3Decor, -21.5, 8.5, 22.0, pinkLpTex2, [-38.0, -5.0]);
     addVinylRow(nLp3Decor, -1.5, 39.2, 8.5, 21.0, 88);
 
-    // O안 3단 LP 데코: 상판 달항아리+프리지아 · NOW PLAYING 스탠드 + 중단/하단 여백 & 그래픽 바이닐 커버 2종
-    addMoonJarWithFreesia(oLp3Decor, 30.5, 106.7, 22.3);
+    // O안 3단 LP 데코: 우측 M90 스피커 상단 달항아리+프리지아 · NOW PLAYING 스탠드 + 중단/하단 여백 & 그래픽 바이닐 커버 2종
+    addMoonJarWithFreesia(oLp3Decor, 30.5, 106.4, 21.0);
     const npStand = new THREE.Group();
     npStand.position.set(cm(-30.5), cm(84.5), cm(35.8));
     oLp3Decor.add(npStand);
@@ -1626,7 +1748,7 @@ export function buildNMarketBKLayout({
 
     // 상판(y=64.0cm) 오픈 오디오 스테이지
     addTurntableAudioTop(cabSimplie, 64.0, 40.0, 77.0);
-    const oSimplieAcc = addMoonJarWithFreesia(cabSimplie, 30.3, 86.2, 21.8);
+    const oSimplieAcc = addMoonJarWithFreesia(cabSimplie, 29.9, 85.9, 20.5);
     oSimplieAcc.visible = false;
     oTopAccGroups.push(oSimplieAcc);
   }
@@ -1881,6 +2003,10 @@ export function buildNMarketBKLayout({
       pair.teac.visible = !isO;
       pair.sony.visible = isO;
     }
+    for (const sp of speakerPairs) {
+      sp.mr3.visible = !isO;
+      sp.m90.visible = isO;
+    }
     if (isO) {
       if (oMode === 'eastset') {
         // O안 옵션 ④ ('eastset'): 동쪽 벽에 3단(인터폰쪽 z=668, H84.5cm < 조작판 104·월패드 133.5cm) + 5단(책상쪽 z=754, 스틱청소기 앞 5.4cm 여유) 나란히 세트 배치!
@@ -1943,6 +2069,7 @@ export function buildNMarketBKLayout({
     oLp3Decor,
     nOnlyCurationItems,
     turntablePairs,
+    speakerPairs,
     oAutoCurtains,
     oLivingCurtain,
     oBedroomCurtain,
